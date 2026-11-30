@@ -15,7 +15,7 @@ export default async function Navbar() {
   return (
     <nav className='fixed top-0 z-50 w-full border-b border-[#e8d9c5] bg-[#fffaf3]/95 text-[#3d3028] shadow-sm backdrop-blur-lg backdrop-filter'>
       <div className='mx-auto max-w-7xl px-6 sm:px-8 lg:px-10'>
-        <div className='flex h-20 items-center justify-between'>
+        <div className='flex h-20 items-center justify-between'> 
           <div className='flex items-center'>
             <Link
               className='flex flex-shrink-0 items-center gap-3 text-[#3d3028] transition-colors hover:text-[#a14d32]'
@@ -26,7 +26,7 @@ export default async function Navbar() {
                 src='/img/logo.png'
                 alt='DuViSo Books logo'
               />
-              <div className='font-serif text-2xl font-bold tracking-tight'>
+              <div className='font-serif ext-xl sm:text-2xl font-bold tracking-tight'>
                 DuViSo <span className='font-normal text-[#a14d32]'>Books</span>
               </div>
             </Link>

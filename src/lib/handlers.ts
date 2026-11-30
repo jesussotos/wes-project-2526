@@ -114,20 +114,23 @@ export async function getUser(
 
 // Get CartUser
 
-export interface GetCartUserResponse extends Pick<User, 'cartItems'> {
+export interface CartItemPopulated {
+  product: Product & { _id: Types.ObjectId }
+  qty: number
+}
+
+export interface GetCartUserResponse {
   _id: Types.ObjectId
+  cartItems: CartItemPopulated[]
 }
 export async function getCartUser(
   userId: Types.ObjectId | string
 ): Promise<GetCartUserResponse | null> {
   await connect()
 
-  
-
-  const userCart = await Users.findById(userId, cartUserProjection).populate(
-    'cartItems.product',
-    productsProjection
-  )
+  const userCart = await Users.findById(userId, cartUserProjection).populate<{
+    cartItems: CartItemPopulated[]
+  }>('cartItems.product', productsProjection)
 
   return userCart
 }
@@ -168,7 +171,9 @@ export async function getOrder(
     __v: false,
   }
 
-  const order = await Users.findById(userId, orderUserProjection).populate({
+  const order = await Users.findById(userId, orderUserProjection).populate<{
+    orders: (Order & { _id: Types.ObjectId })[]
+  }>({
     path: 'orders',
     model: Orders,
     select: orderProjection,
@@ -206,7 +211,7 @@ export async function deleteProduct(
 
   userCart?.cartItems.splice(userCart?.cartItems.indexOf(cartItem!), 1) 
 
-  userCart?.save()
+  await userCart.save()
 
   
 const response = await userCart.populate<{cartItems:{product:Product, qty:number}[]}>('cartItems.product',productsProjection)
@@ -236,7 +241,7 @@ export async function getOrderId(
   })
 
     .select({ __v: false })
-    .populate({
+    .populate<Pick<GetOrderIdResponse, 'orderitems'>>({
       path: 'orderitems.product',
       model: Products,
       select: ProductProjection,
@@ -246,7 +251,7 @@ export async function getOrderId(
     return null
   }
 
-  return response as unknown as GetOrderIdResponse
+  return response
 }
 
 
@@ -254,36 +259,56 @@ export interface CreateOrderResponse {
   _id: Types.ObjectId
 }
 
-export async function createOrder(userId, order: {
-  address: string
-  cardHolder: string
-  cardNumber: string
-}): Promise<CreateOrderResponse | null> {
+export async function createOrder(
+  userId: Types.ObjectId | string,
+  order: {
+    address: string
+    cardHolder: string
+    cardNumber: string
+  }
+): Promise<CreateOrderResponse | null> {
   await connect()
 
- 
+  // Carrito del usuario con los productos poblados (para conocer su precio)
+  const user = await Users.findById(userId).populate<{
+    cartItems: CartItemPopulated[]
+  }>({
+    path: 'cartItems.product',
+    model: Products,
+  })
+
+  if (!user || user.cartItems.length === 0) {
+    return null
+  }
 
   const doc: Order = {
-    ...order,
+    address: order.address,
+    cardHolder: order.cardHolder,
+    cardNumber: order.cardNumber,
     date: new Date(),
-    orderitems: [],
+    orderitems: user.cartItems.map((cartItem) => ({
+      product: cartItem.product._id,
+      qty: cartItem.qty,
+      price: cartItem.product.price, // precio en el momento de la compra
+    })),
   }
 
   const newOrder = await Orders.create(doc)
-  const user = await Users.findById(userId)
-  if (user) {
-    user.orders.push(newOrder._id)
-    user.cartItems = []
-    await user.save()
-  }
+
+  // Se añade el pedido al usuario y se vacía su carrito
+  await Users.updateOne(
+    { _id: userId },
+    { $push: { orders: newOrder._id }, $set: { cartItems: [] } }
+  )
 
   return {
     _id: newOrder._id,
   }
 }
 
-export interface putProductresponse extends Pick<User, 'cartItems'> {
-  _id: Types.ObjectId,
+export interface putProductresponse {
+  _id: Types.ObjectId
+  cartItems: CartItemPopulated[]
   encontrado: boolean
 }
 
@@ -322,12 +347,16 @@ export async function putProduct(
 
   await userCartp.save()
 
-  const userCart = await Users.findById(userId, cartUserProjection).populate(
-    'cartItems.product',
-    productsProjection
-  )
+  const userCart = await getCartUser(userId)
+  if (userCart === null) {
+    return null
+  }
 
-  return {_id:userCart,encontrado:encontrado}
+  return {
+    _id: userCart._id,
+    cartItems: userCart.cartItems,
+    encontrado: encontrado,
+  }
 
 }
 

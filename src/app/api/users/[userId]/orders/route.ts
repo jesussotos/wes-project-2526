@@ -51,6 +51,15 @@ export async function GET(
     )
   }
  const orders = await getOrder(params.userId)
+ if (orders === null) {
+   return NextResponse.json(
+     {
+       error: 'NOT_FOUND',
+       message: 'User not found.',
+     },
+     { status: 404 }
+   )
+ }
  return NextResponse.json(orders)
 }
 
@@ -114,8 +123,8 @@ export async function POST(
   if (orderId === null) {
     return NextResponse.json(
       {
-        error: 'FAIL',
-        message: 'This Card Number already exists.',
+        error: 'EMPTY_CART',
+        message: 'The cart is empty.',
       },
       { status: 400 }
     )
