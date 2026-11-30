@@ -2,13 +2,7 @@ import { redirect } from 'next/navigation'
 import { getCartUser } from '@/lib/handlers'
 import Link from 'next/link'
 import { getSession } from '@/lib/auth'
-import { Product } from '@/models/Product'
-import { Types } from 'mongoose'
-
-interface CartItemPopulated {
-  product: Product & { _id: Types.ObjectId }
-  qty: number
-}
+import CheckOutForm from '@/components/CheckOutForm'
 
 export default async function Checkout() {
   const session = await getSession()
@@ -21,7 +15,7 @@ export default async function Checkout() {
     redirect('/auth/signin')
   }
 
-  const cartItems = cartItemsData.cartItems as CartItemPopulated[]
+  const cartItems = cartItemsData.cartItems
 
   let total = 0
   for (const cartItem of cartItems) {
@@ -92,66 +86,7 @@ export default async function Checkout() {
               </tfoot>
             </table>
           </div>
-          <form className='mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2'>
-            <div className='sm:col-span-2'>
-              <label
-                htmlFor='address'
-                className='block text-sm font-medium text-[#3d3028]'
-              >
-                Shipping address
-              </label>
-              <input
-                id='address'
-                name='address'
-                type='text'
-                placeholder='221B Baker Street, London, UK'
-                className='mt-1 block w-full rounded-md border border-[#e8d9c5] bg-white px-3 py-2 text-sm text-[#3d3028] 
-                placeholder:text-[#b8a593] focus:border-[#a14d32] focus:outline-none focus:ring-1 focus:ring-[#a14d32]'
-              />
-            </div>
-            <div>
-              <label
-                htmlFor='cardHolder'
-                className='block text-sm font-medium text-[#3d3028]'
-              >
-                Card Holder
-              </label>
-              <input
-                id='cardHolder'
-                name='cardHolder'
-                type='text'
-                placeholder='Foo Bar'
-                className='mt-1 block w-full rounded-md border border-[#e8d9c5] bg-white px-3 py-2 text-sm text-[#3d3028] 
-                placeholder:text-[#b8a593] focus:border-[#a14d32] focus:outline-none focus:ring-1 focus:ring-[#a14d32]'
-              />
-            </div>
-            <div>
-              <label
-                htmlFor='cardNumber'
-                className='block text-sm font-medium text-[#3d3028]'
-              >
-                Card Number
-              </label>
-              <input
-                id='cardNumber'
-                name='cardNumber'
-                type='text'
-                inputMode='numeric'
-                placeholder='0000111122223333'
-                className='mt-1 block w-full rounded-md border border-[#e8d9c5] bg-white px-3 py-2 text-sm text-[#3d3028] 
-                placeholder:text-[#b8a593] focus:border-[#a14d32] focus:outline-none focus:ring-1 focus:ring-[#a14d32]'
-              />
-            </div>
-            <div className='mt-2 flex justify-center sm:col-span-2'>
-              <button
-                type='button'
-                className='w-full rounded-full bg-[#a14d32] px-6 py-2 text-sm font-semibold text-white transition-colors 
-                hover:bg-[#873d27] sm:w-auto'
-              >
-                Purchase
-              </button>
-            </div>
-          </form>
+          <CheckOutForm userId={session.userId} />
         </>
       )}
     </div>
