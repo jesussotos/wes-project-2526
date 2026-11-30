@@ -1,5 +1,5 @@
 import { Types } from 'mongoose'
-import{getProduct, getUser, putProduct,putProductresponse,GetCartUserResponse, deleteProduct, DeleteCartUserResponse} from '@/lib/handlers'
+import { getProduct, getUser, putProduct, putProductresponse, deleteProduct, DeleteCartUserResponse } from '@/lib/handlers'
 import { NextRequest, NextResponse } from 'next/server'
 import { ErrorResponse } from '@/lib/handlers'
 import { getSession } from '@/lib/auth'
@@ -53,31 +53,20 @@ if (session.userId.toString() !== params.userId) {
   }
 
  const cartItems = await deleteProduct(params.userId, params.productId)
- if ((cartItems as unknown) === 'UserNotFound'){
+
+ if ('error' in cartItems) {
    return NextResponse.json(
       {
-        error: 'InvalidUser',
-        message: 'User not found.',
+        error: 'NOT_FOUND',
+        message: cartItems.error === 'UserNotFound'
+          ? 'User not found.'
+          : 'Product not found in cart.',
       },
       { status: 404 }
     )
  }
 
-  if ((cartItems as unknown) === 'ProductNotFound'){
-   return NextResponse.json(
-      {
-        error: 'InvalidProduct',
-        message: 'Product not found.',
-      },
-      { status: 404 }
-    )
- }
-
-
-
- 
-
- return NextResponse.json(cartItems as DeleteCartUserResponse)
+ return NextResponse.json(cartItems)
 }
 
 export async function PUT (request: NextRequest,
@@ -95,9 +84,7 @@ export async function PUT (request: NextRequest,
   )
 }
   const body = await request.json()
-   if (
-    !body.qty
-  ) {
+   if (typeof body.qty !== 'number' || !Number.isInteger(body.qty)) {
     return NextResponse.json(
       {
         error: 'WRONG_PARAMS',
@@ -146,8 +133,8 @@ export async function PUT (request: NextRequest,
       { status: 400 }
     )
   }
-  const user = getUser(params.userId)
-  if(user == null){
+  const user = await getUser(params.userId)
+  if (user === null) {
 
     return NextResponse.json(
       {
@@ -158,8 +145,8 @@ export async function PUT (request: NextRequest,
     )
   }
 
-   const product = getProduct(params.productId)
-  if(product == null){
+   const product = await getProduct(params.productId)
+  if (product === null) {
 
     return NextResponse.json(
       {

@@ -1,5 +1,5 @@
 import { Types } from 'mongoose'
-import{getCartUser, getUser, GetUserResponse, GetCartUserResponse} from '@/lib/handlers'
+import { getCartUser, getUser, GetCartUserResponse } from '@/lib/handlers'
 import { NextRequest, NextResponse } from 'next/server'
 import { ErrorResponse } from '@/lib/handlers'
 import { getSession } from '@/lib/auth'
@@ -50,5 +50,14 @@ export async function GET(
     )
   }
  const cartItems = await getCartUser(params.userId)
+ if (cartItems === null) {
+    return NextResponse.json(
+      {
+        error: 'NOT_FOUND',
+        message: 'User not found.',
+      },
+      { status: 404 }
+    )
+  }
  return NextResponse.json(cartItems)
 }
