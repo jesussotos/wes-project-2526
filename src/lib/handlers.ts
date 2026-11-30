@@ -151,8 +151,8 @@ export async function getProduct(
 
 //getOrder
 
-export interface GetOrderResponse  {
-  orders: Order[]
+export interface GetOrderResponse {
+  orders: (Order & { _id: Types.ObjectId })[]
 }
 export async function getOrder(
   userId: Types.ObjectId | string
@@ -175,7 +175,7 @@ export async function getOrder(
     
   })
 
-  return order
+  return order as unknown as GetOrderResponse | null
 }
 
 export interface DeleteCartUserResponse  {
