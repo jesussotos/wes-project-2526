@@ -2,19 +2,37 @@
 
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import {
+  fieldErrorClasses,
+  formErrorClasses,
+  inputClasses,
+  labelClasses,
+  submitButtonClasses,
+} from '@/components/authFormStyles'
 
 interface FormValues {
   email: string
   password: string
 }
 
+interface ApiError {
+  error: string
+  message: string
+}
+
 export default function SignInForm() {
   const router = useRouter()
   const [error, setError] = useState<string>('')
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
   const [formValues, setFormValues] = useState<FormValues>({
     email: '',
     password: '',
   })
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target
+    setFormValues((prevFormValues) => ({ ...prevFormValues, [name]: value }))
+  }
 
   const handleSubmit = async function (
     event: React.FormEvent<HTMLFormElement>
@@ -23,35 +41,41 @@ export default function SignInForm() {
     if (!event.currentTarget.checkValidity()) {
       return false
     }
-    const res = await fetch('/api/auth/signin', {
-      method: 'POST',
-      body: JSON.stringify({
-        ...formValues,
-      }),
-    })
-    if (res.ok) {
-      setError('')
-      router.push('/')
-      router.refresh()
-    } else {
-      const data = await res.json()
-      if (data.error === 'WRONG_CREDENTIALS') {
-        setError(`Wrong e-mail or password.`)
+
+    setIsSubmitting(true)
+    try {
+      const res = await fetch('/api/auth/signin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formValues),
+      })
+      if (res.ok) {
+        setError('')
+        router.push('/')
+        router.refresh()
       } else {
-        setError(
-          'An error occurred while processing your request. Please try again later.'
-        )
+        const data: ApiError = await res.json()
+        if (data.error === 'WRONG_CREDENTIALS') {
+          setError('Wrong e-mail or password.')
+        } else {
+          setError(
+            'An error occurred while processing your request. Please try again later.'
+          )
+        }
       }
+    } catch {
+      setError(
+        'An error occurred while processing your request. Please try again later.'
+      )
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
   return (
     <form className='group space-y-6' onSubmit={handleSubmit} noValidate>
       <div>
-        <label
-          htmlFor='email'
-          className='block text-sm font-medium leading-6 text-gray-900'
-        >
+        <label htmlFor='email' className={labelClasses}>
           E-mail address
         </label>
         <input
@@ -61,25 +85,17 @@ export default function SignInForm() {
           autoComplete='email'
           placeholder='johndoe@example.com'
           required
-          className='peer mt-2 block w-full rounded-md border-0 px-1.5 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 invalid:[&:not(:placeholder-shown):not(:focus)]:ring-red-500'
+          className={inputClasses}
           value={formValues.email}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            setFormValues((prevFormValues) => ({
-              ...prevFormValues,
-              email: e.target.value,
-            }))
-          }
+          onChange={handleChange}
         />
-        <p className='mt-2 hidden text-sm text-red-500 peer-[&:not(:placeholder-shown):not(:focus):invalid]:block'>
+        <p className={fieldErrorClasses}>
           Please provide a valid email address.
         </p>
       </div>
 
       <div>
-        <label
-          htmlFor='password'
-          className='block text-sm font-medium leading-6 text-gray-900'
-        >
+        <label htmlFor='password' className={labelClasses}>
           Password
         </label>
         <input
@@ -89,34 +105,22 @@ export default function SignInForm() {
           autoComplete='current-password'
           placeholder=' '
           required
-          className='peer mt-2 block w-full rounded-md border-0 px-1.5 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 invalid:[&:not(:placeholder-shown):not(:focus)]:ring-red-500'
+          className={inputClasses}
           value={formValues.password}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            setFormValues((prevFormValues) => ({
-              ...prevFormValues,
-              password: e.target.value,
-            }))
-          }
+          onChange={handleChange}
         />
-        <p className='mt-2 hidden text-sm text-red-500 peer-[&:not(:placeholder-shown):not(:focus):invalid]:block'>
-          Please input your password.
-        </p>
+        <p className={fieldErrorClasses}>Please input your password.</p>
       </div>
 
-      <div className={error ? '' : 'hidden'}>
-        <p className='mt-2 rounded-md border-0 bg-red-500 bg-opacity-30 px-3 py-1.5 text-sm text-gray-900 ring-1 ring-inset ring-red-500'>
-          {error}
-        </p>
-      </div>
+      {error && <p className={formErrorClasses}>{error}</p>}
 
-      <div>
-        <button
-          type='submit'
-          className='flex w-full justify-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 group-invalid:pointer-events-none group-invalid:opacity-30'
-        >
-          Sign in
-        </button>
-      </div>
+      <button
+        type='submit'
+        className={submitButtonClasses}
+        disabled={isSubmitting}
+      >
+        {isSubmitting ? 'Signing in…' : 'Sign in'}
+      </button>
     </form>
   )
 }
