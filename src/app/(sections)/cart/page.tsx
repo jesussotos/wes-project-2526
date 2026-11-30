@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { getSession } from '@/lib/auth'
 import { Product } from '@/models/Product'
 import { Types } from 'mongoose'
-import { TrashIcon } from '@heroicons/react/24/outline'
 import CartItemCounter from '@/components/CartItemCounter'
+import CartItemRemoveButton from '@/components/CartItemRemoveButton'
 
 interface CartItemPopulated {
   product: Product & { _id: Types.ObjectId }
@@ -23,7 +23,8 @@ export default async function Cart() {
     redirect('/auth/signin')
   }
 
-  const cartItems = cartItemsData.cartItems as CartItemPopulated[]
+  // getCartUser() populates cartItems.product, but its declared type keeps the ObjectId
+  const cartItems = cartItemsData.cartItems as unknown as CartItemPopulated[]
 
   let total = 0
   for (const cartItem of cartItems) {
@@ -78,13 +79,10 @@ export default async function Cart() {
                         productId={cartItem.product._id.toString()}
                         value={cartItem.qty}
                       />
-                      <button
-                        type='button'
-                        className='ml-1 rounded-md bg-red-100 p-1 text-red-600 transition-colors hover:bg-red-200'
-                      >
-                        <span className='sr-only'>Remove product</span>
-                        <TrashIcon className='h-4 w-4' aria-hidden='true' />
-                      </button>
+                      <CartItemRemoveButton
+                        userId={session.userId}
+                        productId={cartItem.product._id.toString()}
+                      />
                     </div>
                   </div>
                 </li>
