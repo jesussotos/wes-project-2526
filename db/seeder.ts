@@ -77,7 +77,7 @@ async function seed() {
   }
   const conn = await mongoose.connect(MONGODB_URI, opts)
 
-  await conn.connection.db.dropDatabase()
+  await conn.connection.dropDatabase()
 
   const insertedProducts = await Products.insertMany(products)
 
