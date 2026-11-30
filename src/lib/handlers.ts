@@ -180,7 +180,7 @@ export async function getOrder(
     
   })
 
-  return order
+  return order as unknown as GetOrderResponse | null
 }
 
 export interface DeleteCartUserResponse  {
